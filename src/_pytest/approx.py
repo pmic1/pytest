@@ -525,11 +525,14 @@ class ApproxScalar(Approx[ExpectedT]):
         # Don't show a tolerance for values that aren't compared using
         # tolerances, i.e. non-numerics and infinities. Need to call abs to
         # handle complex numbers, e.g. (inf + 1j).
-        if (
-            _is_bool(self.expected)
-            or (not isinstance(self.expected, Complex | Decimal))
-            or _is_inf(abs(self.expected))
-        ):
+
+        expected_is_boolean = _is_bool(self.expected)
+
+        if expected_is_boolean or not isinstance(self.expected, Complex | Decimal):
+            return str(self.expected)
+
+        expected_is_infinite = _is_inf(abs(self.expected))
+        if expected_is_infinite:
             return str(self.expected)
 
         # If a sensible tolerance can't be calculated, self.tolerance will
