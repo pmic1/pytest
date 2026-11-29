@@ -158,16 +158,19 @@ def getfuncargnames(
     # If this function should be treated as a bound method even though
     # it's passed as an unbound method or function, and its first parameter
     # wasn't defined as positional only, remove the first parameter name.
-    if not any(p.kind is Parameter.POSITIONAL_ONLY for p in parameters) and (
+    has_positional_only = any(
+        p.kind is Parameter.POSITIONAL_ONLY for p in parameters
+    )
+
+    if not has_positional_only and cls and not inspect.ismethod(function):
         # Not using `getattr` because we don't want to resolve the staticmethod.
         # Not using `cls.__dict__` because we want to check the entire MRO.
-        cls
-        and not inspect.ismethod(function)
-        and not isinstance(
-            inspect.getattr_static(cls, name, default=None), staticmethod
+        is_static_method = isinstance(
+            inspect.getattr_static(cls, name, default=None),
+            staticmethod,
         )
-    ):
-        arg_names = arg_names[1:]
+        if not is_static_method:
+            arg_names = arg_names[1:]
     # Remove any names that will be replaced with mocks.
     if hasattr(function, "__wrapped__"):
         arg_names = arg_names[num_mock_patch_args(function) :]
